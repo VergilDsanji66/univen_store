@@ -19,7 +19,7 @@
     padding: 0.5rem;
     border-radius: 50%;
     color: var(--text);
-    background-color: var(--secordary);
+    background-color: var(--secondary);
 }
 
 .prof .names{
@@ -39,7 +39,7 @@
     text-align: center;
     padding: 0.5rem;
     border-radius: 0.5rem;
-    color: var(--text-secodary);
+    color: var(--text-secondary);
     background-color: var(--primary);
 }
 
@@ -64,7 +64,7 @@
 
 .prof_options .active{
     text-decoration: underline;
-    color: var(--secordary);
+    color: var(--secondary);
 }
 
 /* my_products */
@@ -89,8 +89,8 @@
     padding: 0.8rem;
     text-align: center;
     border-radius: 0.5rem;
-    background-color: var(--secordary);
-    color: var(--text-secodary);
+    background-color: var(--secondary);
+    color: var(--text-secondary);
     cursor: pointer;
 }
 
@@ -129,7 +129,7 @@
 /* Dialog */
 .modal {
   width: min(520px, 92vw);
-  background: var(--text-secodary);
+  background: var(--text-secondary);
   color: var(--text);
   border-radius: 12px;
   box-shadow: 0 20px 50px rgba(0,0,0,0.2);
@@ -185,7 +185,7 @@
 
 .modal_body input:focus,
 .modal_body textarea:focus {
-  border-color: var(--secordary); /* check your variable spelling */
+  border-color: var(--secondary); /* check your variable spelling */
   box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.15);
 }
 
@@ -206,15 +206,63 @@
 
 .btn_primary {
   background: var(--primary);
-  color: var(--text-secodary);
+  color: var(--text-secondary);
 }
 
 .btn_secondary {
-  background: var(--text-secodary);
+  background: var(--text-secondary);
   color: var(--text);
 }
 
 .image_preview img{
   height: 10rem;
   width: 10rem;
+}
+
+
+.product_grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.product_card {
+  background: #fff;
+  border: 1px solid #e6e8ee;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.product_image {
+  aspect-ratio: 4/3;
+  background: #f3f4f8;
+  display: grid;
+  place-items: center;
+}
+.product_image img { width: 100%; height: 100%; object-fit: cover; }
+.no_image { color: #98a2b3; font-size: 14px; }
+
+.product_body { padding: 10px 12px; display: grid; gap: 6px; }
+.product_header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.product_name { margin: 0; font-size: 16px; }
+.product_price { font-weight: 600; }
+.product_category { font-size: 12px; color: #6b7280; }
+.product_desc { margin: 0; color: #4b5563; font-size: 14px; }
+
+.product_actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  margin-top: auto;
+}
+.btn_danger {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #ef4444;
+  background: #fff5f5;
+  color: #b91c1c;
+  cursor: pointer;
 }
