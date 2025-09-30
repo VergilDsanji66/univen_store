@@ -1,0 +1,220 @@
+.profile{
+    display: flex;
+    flex-direction: column;
+}
+
+.profile .prof{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 2px dashed var(--text);
+}
+
+.profile .user_icon{
+    font-size: 3rem;
+    height: 3.2rem;
+    width: 3.2rem;
+    border: 2px solid black;
+    padding: 0.5rem;
+    border-radius: 50%;
+    color: var(--text);
+    background-color: var(--secordary);
+}
+
+.prof .names{
+    display: flex;
+    font-size: 1.2rem;
+    font-weight: 600;
+    gap: 0.8rem;
+    color: var(--text);
+}
+
+.prof_settings{
+    display: flex;
+}
+
+.prof_settings button{
+    border: none;
+    text-align: center;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    color: var(--text-secodary);
+    background-color: var(--primary);
+}
+
+.prof_options{
+    display: flex;
+    gap: 0.8rem;
+    font-weight: 500;
+    align-items: center;
+    justify-content: center;
+}
+
+.prof_options li{
+    cursor: pointer;
+    color: var(--text);
+    font-size: 1.2rem;
+    text-align: center;
+}
+
+.prof_options li:hover{
+    text-decoration: underline;
+}
+
+.prof_options .active{
+    text-decoration: underline;
+    color: var(--secordary);
+}
+
+/* my_products */
+.products{
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    align-items: baseline;
+    padding: 0 0.5rem;
+    justify-content: center;
+}
+
+.prod{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.products button{
+    border: none;
+    padding: 0.8rem;
+    text-align: center;
+    border-radius: 0.5rem;
+    background-color: var(--secordary);
+    color: var(--text-secodary);
+    cursor: pointer;
+}
+
+.products button:hover{
+    background-color: var(--hover);
+}
+
+.text_info{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-top: 8rem;
+    text-align: center;
+    width: 100%;
+    margin-bottom: 0.5rem;
+}
+
+.text_info h3,
+.text_info p {
+  margin: 0;         /* remove the browser’s default margins */
+  line-height: 1.4;  /* optional: nicer rhythm */
+}
+
+/* Overlay */
+.modal_overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+/* Dialog */
+.modal {
+  width: min(520px, 92vw);
+  background: var(--text-secodary);
+  color: var(--text);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+  overflow: hidden;
+  animation: pop 160ms ease-out;
+}
+
+@keyframes pop {
+  from { transform: scale(.97); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+.modal_header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+
+.modal_close {
+  border: none;
+  background: transparent;
+  font-size: 1.1rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.modal_body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1rem;
+}
+
+.modal_body label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.modal_body input[type="text"],
+.modal_body input[type="number"],
+.modal_body input[type="file"],
+.modal_body textarea {
+  border: 1px solid var(--hover);
+  border-radius: 8px;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+  outline: none;
+}
+
+.modal_body input:focus,
+.modal_body textarea:focus {
+  border-color: var(--secordary); /* check your variable spelling */
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.15);
+}
+
+.modal_actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.btn_primary, .btn_secondary {
+  border: none;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn_primary {
+  background: var(--primary);
+  color: var(--text-secodary);
+}
+
+.btn_secondary {
+  background: var(--text-secodary);
+  color: var(--text);
+}
+
+.image_preview img{
+  height: 10rem;
+  width: 10rem;
+}
