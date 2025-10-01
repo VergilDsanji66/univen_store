@@ -40,3 +40,36 @@
 .navbar button:hover{
     background-color: var(--secondary);
 }
+
+.nav-user { position: relative; }
+
+.nav-menu-btn {
+  background: transparent;
+  border: none;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+
+/* very plain dropdown */
+.nav-plain-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  display: grid;
+  gap: 2px;
+  background: #fff;           /* keep readable on light headers */
+  border: 1px solid #ccc;     /* minimal, default-y look */
+  border-radius: 4px;
+  z-index: 20;
+}
+
+.nav-plain-item {
+  background: transparent;
+  border: none;
+  text-align: left;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.nav-plain-item:hover { background: #f1f1f1; }

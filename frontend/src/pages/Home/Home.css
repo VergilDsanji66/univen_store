@@ -78,3 +78,48 @@
 .home_cat { font-size: 12px; color: #6b7280; }
 .home_desc { margin: 0; color: #4b5563; font-size: 14px; }
 .home_res { font-size: 13px; color: #374151; }
+
+.home_price { font-weight: 700; }
+
+.home_actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  margin-top: auto;
+  border-top: 1px solid #eef1f6;
+}
+
+.home_icon_btn {
+  background: #fff;
+  border: 1px solid #e6e8ee;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.home_icon_btn:hover { background: #f9fafb; }
+
+
+.home_price { font-weight: 700; }
+
+.home_actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  margin-top: auto;
+  border-top: 1px solid #eef1f6;
+}
+
+.home_icon_btn {
+  background: #fff;
+  border: 1px solid #e6e8ee;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+/* Visual states */
+.home_icon_btn.notfav { color: #6b7280; }
+.home_icon_btn.fav    { color: #e11d48; }   /* rose/red */
+
+.home_icon_btn.not-in-cart { color: #6b7280; }
+.home_icon_btn.in-cart     { color: #2563eb; } /* blue */

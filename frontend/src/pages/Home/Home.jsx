@@ -1,16 +1,36 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./Home.css";
-import { getAllProducts } from "../../../firebase/services/firebaseFunction";
+import Navbar from "../../Components/Navbar/Navbar";
+import { useAuth } from "../../Contexts/authContext/Authication";
+import {
+  getAllProducts,
+  getFavoriteIdsForUser,
+  addFavoriteForUser,
+  removeFavoriteForUser,
+  getCartIdsForUser,
+  addCartItemForUser,
+  removeCartItemForUser,
+} from "../../../firebase/services/firebaseFunction";
+
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHeart, faCartShopping } from "@fortawesome/free-solid-svg-icons";
 
 const Home = () => {
+  const { userLoggedIn } = useAuth();
+
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
+
+  // toggled states
+  const [favIds, setFavIds] = useState(new Set());
+  const [cartIds, setCartIds] = useState(new Set());
 
   // filters
   const [category, setCategory] = useState("All");
   const [residence, setResidence] = useState("All");
 
+  // Load products
   useEffect(() => {
     let isMounted = true;
     (async () => {
@@ -30,7 +50,39 @@ const Home = () => {
     return () => { isMounted = false; };
   }, []);
 
-  // Build unique categories & residences from data (no duplicates)
+  // Load favorites
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      if (!userLoggedIn) {
+        if (isMounted) setFavIds(new Set());
+        return;
+      }
+      try {
+        const ids = await getFavoriteIdsForUser();
+        if (isMounted) setFavIds(ids);
+      } catch {}
+    })();
+    return () => { isMounted = false; };
+  }, [userLoggedIn]);
+
+  // Load cart
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      if (!userLoggedIn) {
+        if (isMounted) setCartIds(new Set());
+        return;
+      }
+      try {
+        const ids = await getCartIdsForUser();
+        if (isMounted) setCartIds(ids);
+      } catch {}
+    })();
+    return () => { isMounted = false; };
+  }, [userLoggedIn]);
+
+  // Build unique categories & residences
   const categories = useMemo(() => {
     const set = new Set();
     all.forEach(p => p.category && set.add(p.category));
@@ -52,8 +104,51 @@ const Home = () => {
     });
   }, [all, category, residence]);
 
+  // --- Actions ---
+  const toggleFavorite = async (p) => {
+    if (!userLoggedIn) return alert("Please login to favorite items.");
+    const isFav = favIds.has(p.id);
+    try {
+      if (isFav) {
+        await removeFavoriteForUser(p.id);
+        const next = new Set(favIds);
+        next.delete(p.id);
+        setFavIds(next);
+      } else {
+        await addFavoriteForUser(p);
+        const next = new Set(favIds);
+        next.add(p.id);
+        setFavIds(next);
+      }
+    } catch (e) {
+      console.error("Favorite toggle failed:", e);
+    }
+  };
+
+  const toggleCart = async (p) => {
+    if (!userLoggedIn) return alert("Please login to add to cart.");
+    const inCart = cartIds.has(p.id);
+    try {
+      if (inCart) {
+        await removeCartItemForUser(p.id);
+        const next = new Set(cartIds);
+        next.delete(p.id);
+        setCartIds(next);
+      } else {
+        await addCartItemForUser(p);
+        const next = new Set(cartIds);
+        next.add(p.id);
+        setCartIds(next);
+      }
+    } catch (e) {
+      console.error("Cart toggle failed:", e);
+    }
+  };
+
   return (
     <div className="home">
+      <Navbar />
+
       <div className="home_bar">
         <h2>Marketplace</h2>
 
@@ -91,26 +186,49 @@ const Home = () => {
 
       {!loading && !err && list.length > 0 && (
         <div className="home_grid">
-          {list.map((p) => (
-            <div key={p.id} className="home_card">
-              <div className="home_img">
-                {p.imageUrl ? (
-                  <img src={p.imageUrl} alt={p.name || "Product"} />
-                ) : (
-                  <div className="home_noimg">No image</div>
-                )}
-              </div>
-              <div className="home_body">
-                <div className="home_head">
-                  <h4 className="home_name">{p.name}</h4>
-                  {/* price not requested here; easy to show if you change your mind */}
+          {list.map((p) => {
+            const isFav = favIds.has(p.id);
+            const inCart = cartIds.has(p.id);
+            return (
+              <div key={p.id} className="home_card">
+                <div className="home_img">
+                  {p.imageUrl ? (
+                    <img src={p.imageUrl} alt={p.name || "Product"} />
+                  ) : (
+                    <div className="home_noimg">No image</div>
+                  )}
                 </div>
-                {p.category && <div className="home_cat">{p.category}</div>}
-                {p.description && <p className="home_desc">{p.description}</p>}
-                {p.residence && <div className="home_res">📍 {p.residence}</div>}
+
+                <div className="home_body">
+                  <div className="home_head">
+                    <h4 className="home_name">{p.name}</h4>
+                    <span className="home_price">R {Number(p.price || 0).toFixed(2)}</span>
+                  </div>
+                  {p.category && <div className="home_cat">{p.category}</div>}
+                  {p.description && <p className="home_desc">{p.description}</p>}
+                  {p.residence && <div className="home_res">📍 {p.residence}</div>}
+                </div>
+
+                <div className="home_actions">
+                  <button
+                    className={`home_icon_btn ${isFav ? "fav" : "notfav"}`}
+                    title={isFav ? "Remove from favorites" : "Add to favorites"}
+                    onClick={() => toggleFavorite(p)}
+                  >
+                    <FontAwesomeIcon icon={faHeart} />
+                  </button>
+
+                  <button
+                    className={`home_icon_btn ${inCart ? "in-cart" : "not-in-cart"}`}
+                    title={inCart ? "Remove from cart" : "Add to cart"}
+                    onClick={() => toggleCart(p)}
+                  >
+                    <FontAwesomeIcon icon={faCartShopping} />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

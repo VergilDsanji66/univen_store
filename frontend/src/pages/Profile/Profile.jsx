@@ -13,6 +13,7 @@ import {
   upsertUserProfile,
   getUserProfile, // <-- add this helper (see snippet below if you don't have it)
 } from '../../../firebase/services/firebaseFunction';
+import Navbar from '../../Components/Navbar/Navbar';
 
 // Cloudinary (unsigned)
 const CLOUD_NAME = 'daebqt8pr';
@@ -321,6 +322,7 @@ const Profile = () => {
 
   return (
     <div className='profile'>
+      <Navbar/>
       {/* Profile Section */}
       <div className="prof">
         <FontAwesomeIcon className='user_icon' icon={faUser} />

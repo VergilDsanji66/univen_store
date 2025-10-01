@@ -189,3 +189,135 @@ export const getAllProducts = async () => {
   });
 };
 
+// --- Favorites: add / remove / fetch ids ---
+export const addFavoriteForUser = async (product) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+  // Deduplicate by user + product
+  const favId = `${user.uid}_${product.id}`;
+  await setDoc(doc(db, "favorites", favId), {
+    userId: user.uid,
+    productId: product.id,
+    name: product.name || "",
+    price: product.price || 0,
+    category: product.category || "",
+    imageUrl: product.imageUrl || "",
+    description: product.description || "",
+    residence: product.residence || "",
+    createdAt: serverTimestamp(),
+  });
+  return favId;
+};
+
+export const removeFavoriteForUser = async (productId) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+  const favId = `${user.uid}_${productId}`;
+  await deleteDoc(doc(db, "favorites", favId));
+};
+
+export const getFavoriteIdsForUser = async () => {
+  const user = auth.currentUser;
+  if (!user) return new Set();
+  const q = query(collection(db, "favorites"), where("userId", "==", user.uid));
+  const snap = await getDocs(q);
+  return new Set(snap.docs.map((d) => d.data().productId));
+};
+
+// --- Orders: create a simple pending order ---
+export const createOrderForUser = async (product) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+  const ref = await addDoc(collection(db, "orders"), {
+    buyerId: user.uid,
+    productId: product.id,
+    name: product.name || "",
+    price: product.price || 0,
+    category: product.category || "",
+    imageUrl: product.imageUrl || "",
+    description: product.description || "",
+    residence: product.residence || "",
+    status: "pending",
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+};
+
+
+// --- CART: add / remove / fetch ids (mirror of favorites) ---
+export const addCartItemForUser = async (product) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+  const cartId = `${user.uid}_${product.id}`; // dedupe per user+product
+  await setDoc(doc(db, "cart", cartId), {
+    userId: user.uid,
+    productId: product.id,
+    name: product.name || "",
+    price: product.price || 0,
+    category: product.category || "",
+    imageUrl: product.imageUrl || "",
+    description: product.description || "",
+    residence: product.residence || "",
+    createdAt: serverTimestamp(),
+  });
+  return cartId;
+};
+
+export const removeCartItemForUser = async (productId) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+  const cartId = `${user.uid}_${productId}`;
+  await deleteDoc(doc(db, "cart", cartId));
+};
+
+export const getCartIdsForUser = async () => {
+  const user = auth.currentUser;
+  if (!user) return new Set();
+  const q = query(collection(db, "cart"), where("userId", "==", user.uid));
+  const snap = await getDocs(q);
+  return new Set(snap.docs.map((d) => d.data().productId));
+};
+
+// Live subscribe to the current user's cart items
+export const subscribeCartForUser = (onNext, onErr) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+
+  const q = query(collection(db, "cart"), where("userId", "==", user.uid));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,                       // cart doc id = `${uid}_${productId}`
+          productId: data.productId,
+          name: data.name || "",
+          price: Number(data.price || 0),
+          category: data.category || "",
+          imageUrl: data.imageUrl || "",
+          description: data.description || "",
+          residence: data.residence || "",
+          quantity: Number(data.quantity || 1),
+        };
+      });
+      onNext(items);
+    },
+    (err) => onErr?.(err)
+  );
+};
+
+// Update quantity (<=0 deletes item)
+export const updateCartItemQuantity = async (productId, quantity) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+
+  const cartId = `${user.uid}_${productId}`;
+  const ref = doc(db, "cart", cartId);
+
+  if (Number(quantity) <= 0) {
+    await deleteDoc(ref);
+    return;
+  }
+  await setDoc(ref, { quantity: Number(quantity) }, { merge: true });
+};

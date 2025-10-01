@@ -57,7 +57,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       await doSignInWithEmailAndPassword(email.trim(), password);
-      navigate("/profile");
+      navigate("/home");
     } catch (err) {
       setMsg(err.message || "Failed to sign in.");
     } finally {
@@ -87,7 +87,7 @@ export default function Login() {
 
       // 3) (optional) await doSendEmailVerification();
       // 4) Go to profile
-      navigate("/profile");
+      navigate("/home");
     } catch (err) {
       setMsg(err.message || "Failed to create account.");
     } finally {
@@ -102,7 +102,7 @@ export default function Login() {
     try {
       await doSigninWithGoogle();
       // For now, you said you'll collect remaining details on the profile page later
-      navigate("/profile");
+      navigate("/home");
     } catch (err) {
       setMsg(err.message || "Google sign-in failed.");
     } finally {
