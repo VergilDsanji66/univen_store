@@ -10,7 +10,11 @@ const Navbar = () => {
   return (
     <div className='navbar'>
         <img src={logo} alt="" />
-        <p>middle</p>
+        <ul className="nav-items">
+          <li>Home</li>
+          <li>Favorites</li>
+          <li>Cart</li>
+        </ul>
         <button onClick={()=> navigate('/login')} >Login</button>
     </div>
   )

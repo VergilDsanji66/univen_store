@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import './Profile.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUser } from '@fortawesome/free-solid-svg-icons';
+import { faUser, faLock } from '@fortawesome/free-solid-svg-icons';
 import { onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { auth } from '../../../firebase/firebase';
 
@@ -10,11 +10,15 @@ import {
   subscribeToMyProducts,
   updateMyProduct,
   deleteMyProduct,
+  upsertUserProfile,
+  getUserProfile, // <-- add this helper (see snippet below if you don't have it)
 } from '../../../firebase/services/firebaseFunction';
 
 // Cloudinary (unsigned)
 const CLOUD_NAME = 'daebqt8pr';
 const UPLOAD_PRESET = 'mightwork';
+
+const telOk = (s) => /^\+?\d{7,15}$/.test(String(s || '').replace(/\s+/g, ''));
 
 const Profile = () => {
   const [toggleShowcase, setToggleShowcase] = useState('my_products');
@@ -22,12 +26,6 @@ const Profile = () => {
   // ----- AUTH USER STATE -----
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-
-  // name edit modal
-  const [isNameOpen, setIsNameOpen] = useState(false);
-  const [nameInput, setNameInput] = useState('');
-  const [nameSaving, setNameSaving] = useState(false);
-  const [nameError, setNameError] = useState('');
 
   // ----- PRODUCTS -----
   const [products, setProducts] = useState([]);
@@ -38,10 +36,10 @@ const Profile = () => {
   const [editMode, setEditMode] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
-  // form state
+  // form state (product)
   const [prodName, setProdName] = useState('');
   const [price, setPrice] = useState('');
-  const [category, setCategory] = useState(''); // NEW
+  const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
 
   // image state (deferred upload)
@@ -51,6 +49,20 @@ const Profile = () => {
   const [uploadError, setUploadError] = useState('');
   const [imageUrl, setImageUrl] = useState('');
 
+  // ----- PROFILE (new unified modal) -----
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileForm, setProfileForm] = useState({
+    displayName: '',
+    studentNo: '',
+    studentEmail: '',
+    onCampus: true,
+    residence: '',
+    phone: '',
+    whatsapp: '',
+  });
+
   // listen to auth state
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -59,6 +71,27 @@ const Profile = () => {
     });
     return () => unsub();
   }, []);
+
+  // load profile doc to prefill the modal
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      try {
+        const p = await getUserProfile(user.uid);
+        setProfileForm({
+          displayName: user.displayName || '',
+          studentNo: p?.studentNo || '',
+          studentEmail: p?.email || user.email || '',
+          onCampus: p?.onCampus ?? true,
+          residence: p?.residence || '',
+          phone: p?.phone || '',
+          whatsapp: p?.whatsapp || '',
+        });
+      } catch {
+        // ignore; allow empty defaults
+      }
+    })();
+  }, [user]);
 
   // subscribe to my products when user is ready
   useEffect(() => {
@@ -80,13 +113,13 @@ const Profile = () => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         if (isProductOpen) handleCancel();
-        if (isNameOpen) closeNameModal();
+        if (isProfileOpen) closeProfileModal();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isProductOpen, isNameOpen, previewUrl, selectedFile, prodName, price, description, category]);
+  }, [isProductOpen, isProfileOpen, previewUrl, selectedFile, prodName, price, description, category]);
 
   // clean up blob URLs if preview changes
   useEffect(() => {
@@ -98,34 +131,63 @@ const Profile = () => {
   const displayName =
     user?.displayName?.trim() ||
     (user?.email ? user.email.split('@')[0] : '') ||
-    'Add your name';
+    'Your name';
 
-  // ---------- NAME MODAL ----------
-  const openNameModal = () => {
-    setNameError('');
-    setNameInput(user?.displayName || '');
-    setIsNameOpen(true);
+  // Profile completeness (controls lock + prompt)
+  const isProfileIncomplete =
+    !profileForm.displayName?.trim() ||
+    !profileForm.studentNo?.trim() ||
+    !profileForm.studentEmail?.trim() ||
+    !profileForm.phone?.trim() ||
+    (profileForm.onCampus && !profileForm.residence?.trim());
+
+  // ---------- PROFILE MODAL ----------
+  const openProfileModal = () => {
+    setProfileError('');
+    setIsProfileOpen(true);
   };
-  const closeNameModal = () => {
-    setIsNameOpen(false);
-    setNameSaving(false);
-    setNameError('');
+  const closeProfileModal = () => {
+    setIsProfileOpen(false);
+    setProfileSaving(false);
+    setProfileError('');
   };
-  const saveName = async (e) => {
+  const saveProfile = async (e) => {
     e.preventDefault();
-    const newName = nameInput.trim();
-    if (!newName) return setNameError('Please enter a name.');
-    if (!auth.currentUser) return setNameError('No user session.');
+    setProfileError('');
+
+    // simple validation
+    if (!profileForm.displayName.trim()) return setProfileError('Please enter your name.');
+    if (!profileForm.studentNo.trim()) return setProfileError('Student number is required.');
+    if (!profileForm.studentEmail.trim()) return setProfileError('Student email is required.');
+    if (!profileForm.phone.trim() || !telOk(profileForm.phone)) return setProfileError('Enter a valid phone number.');
+    if (profileForm.whatsapp && !telOk(profileForm.whatsapp)) return setProfileError('Enter a valid WhatsApp number.');
+    if (profileForm.onCampus && !profileForm.residence.trim()) return setProfileError('Residence is required for on-campus.');
+
     try {
-      setNameSaving(true);
-      setNameError('');
-      await updateProfile(auth.currentUser, { displayName: newName });
-      setUser({ ...auth.currentUser, displayName: newName });
-      closeNameModal();
+      setProfileSaving(true);
+
+      // update Firebase Auth displayName if changed
+      if (auth.currentUser && profileForm.displayName.trim() !== (user?.displayName || '')) {
+        await updateProfile(auth.currentUser, { displayName: profileForm.displayName.trim() });
+        setUser({ ...auth.currentUser, displayName: profileForm.displayName.trim() });
+      }
+
+      // upsert Firestore user profile
+      await upsertUserProfile({
+        uid: auth.currentUser.uid,
+        studentNo: profileForm.studentNo.trim(),
+        studentEmail: profileForm.studentEmail.trim(),
+        onCampus: !!profileForm.onCampus,
+        residence: profileForm.residence.trim(),
+        phone: profileForm.phone.trim(),
+        whatsapp: profileForm.whatsapp.trim() || null,
+      });
+
+      closeProfileModal();
     } catch (err) {
-      setNameError(err?.message || 'Failed to save name.');
+      setProfileError(err?.message || 'Failed to save profile.');
     } finally {
-      setNameSaving(false);
+      setProfileSaving(false);
     }
   };
 
@@ -164,7 +226,6 @@ const Profile = () => {
   };
 
   const handleOverlayClick = () => handleCancel();
-
   const handleCancel = () => {
     resetForm();
     setIsProductOpen(false);
@@ -266,38 +327,9 @@ const Profile = () => {
 
         <div className="names">
           <p className="display-name">{displayName}</p>
-          {!user?.displayName && (
-            <p className="name-hint">Complete your profile by adding your name.</p>
-          )}
         </div>
 
-        <div className="prof_settings">
-          <button onClick={openNameModal}>
-            {user?.displayName ? 'Edit Profile' : 'Add Name'}
-          </button>
-        </div>
-
-        {/* Menu Tabs */}
-        <ul className="prof_options">
-          <li
-            className={toggleShowcase === 'my_products' ? 'active' : ''}
-            onClick={() => setToggleShowcase('my_products')}
-          >
-            My Products
-          </li>
-          <li
-            className={toggleShowcase === 'favorites' ? 'active' : ''}
-            onClick={() => setToggleShowcase('favorites')}
-          >
-            Favorites
-          </li>
-          <li
-            className={toggleShowcase === 'sold' ? 'active' : ''}
-            onClick={() => setToggleShowcase('sold')}
-          >
-            Sold
-          </li>
-        </ul>
+        {/* (Removed old Add Name button per your request) */}
       </div>
 
       {/* Toggle Sections */}
@@ -305,8 +337,20 @@ const Profile = () => {
         {toggleShowcase === 'my_products' && (
           <div className="active products">
             <div className="prod">
-              <h2>My Products</h2>
-              <button onClick={openAddModal}>Add product</button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <h2>My Products</h2>
+                {isProfileIncomplete && (
+                  <span className="lock_badge" title="Complete your profile">
+                    <FontAwesomeIcon icon={faLock} />
+                    <span>Profile incomplete</span>
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button onClick={openProfileModal}>Edit profile</button>
+                <button onClick={openAddModal}>Add product</button>
+              </div>
             </div>
 
             {productsLoading ? (
@@ -363,51 +407,109 @@ const Profile = () => {
         )}
       </div>
 
-      {/* ===== NAME EDIT MODAL ===== */}
-      {isNameOpen && (
-        <div className="modal_overlay" onClick={closeNameModal}>
+      {/* ===== PROFILE EDIT MODAL (styled like product modal) ===== */}
+      {isProfileOpen && (
+        <div className="modal_overlay" onClick={closeProfileModal}>
           <div
             className="modal"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="editNameTitle"
+            aria-labelledby="editProfileTitle"
           >
             <div className="modal_header">
-              <h3 id="editNameTitle">{user?.displayName ? 'Edit Name' : 'Add Your Name'}</h3>
-              <button className="modal_close" onClick={closeNameModal}>✕</button>
+              <h3 id="editProfileTitle">Edit Profile</h3>
+              <button className="modal_close" onClick={closeProfileModal}>✕</button>
             </div>
 
-            <form className="modal_body" onSubmit={saveName}>
+            <form className="modal_body" onSubmit={saveProfile}>
               <label>
                 Display name
                 <input
                   type="text"
                   placeholder="e.g. Tshilidzi Manakela"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
+                  value={profileForm.displayName}
+                  onChange={(e) => setProfileForm(f => ({ ...f, displayName: e.target.value }))}
                   required
                 />
               </label>
 
-              {nameError && <div className="upload_error">{nameError}</div>}
+              <div className="grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                <label>
+                  Student number
+                  <input
+                    type="text"
+                    placeholder="e.g. 28000001"
+                    value={profileForm.studentNo}
+                    onChange={(e) => setProfileForm(f => ({ ...f, studentNo: e.target.value }))}
+                    required
+                  />
+                </label>
+                <label>
+                  Student email
+                  <input
+                    type="email"
+                    placeholder="e.g. 28000001@univen.ac.za"
+                    value={profileForm.studentEmail}
+                    onChange={(e) => setProfileForm(f => ({ ...f, studentEmail: e.target.value }))}
+                    required
+                  />
+                </label>
+              </div>
+
+              <div className="toggle-row" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span>Residence type</span>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={profileForm.onCampus}
+                    onChange={(e) => setProfileForm(f => ({ ...f, onCampus: e.target.checked }))}
+                  />
+                  <span className="slider" />
+                </label>
+                <span className="toggle-label">{profileForm.onCampus ? 'On-campus' : 'Off-campus'}</span>
+              </div>
+
+              <label>
+                {profileForm.onCampus ? 'Residence' : 'Residence (optional if off-campus)'}
+                <input
+                  type="text"
+                  placeholder={profileForm.onCampus ? 'e.g. Riverside Residence' : 'e.g. Address / Area'}
+                  value={profileForm.residence}
+                  onChange={(e) => setProfileForm(f => ({ ...f, residence: e.target.value }))}
+                  required={profileForm.onCampus}
+                />
+              </label>
+
+              <div className="grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                <label>
+                  Phone number
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="+27 82 123 4567"
+                    value={profileForm.phone}
+                    onChange={(e) => setProfileForm(f => ({ ...f, phone: e.target.value }))}
+                    required
+                  />
+                </label>
+                <label>
+                  WhatsApp number (optional)
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="+27 82 987 6543"
+                    value={profileForm.whatsapp}
+                    onChange={(e) => setProfileForm(f => ({ ...f, whatsapp: e.target.value }))}
+                  />
+                </label>
+              </div>
+
+              {profileError && <div className="upload_error">{profileError}</div>}
 
               <div className="modal_actions">
-                <button
-                  type="button"
-                  className="btn_secondary"
-                  onClick={closeNameModal}
-                  disabled={nameSaving}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn_primary"
-                  disabled={nameSaving || !nameInput.trim()}
-                >
-                  {nameSaving ? 'Saving…' : 'Save'}
-                </button>
+                <button type="button" className="btn_secondary" onClick={closeProfileModal} disabled={profileSaving}>Cancel</button>
+                <button type="submit" className="btn_primary" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save'}</button>
               </div>
             </form>
           </div>
@@ -432,91 +534,42 @@ const Profile = () => {
             <form className="modal_body" onSubmit={handleSubmit}>
               <label>
                 Name
-                <input
-                  type="text"
-                  placeholder="e.g. Calculator"
-                  value={prodName}
-                  onChange={(e) => setProdName(e.target.value)}
-                  required
-                />
+                <input type="text" placeholder="e.g. Calculator" value={prodName} onChange={(e) => setProdName(e.target.value)} required />
               </label>
 
               <label>
                 Price (ZAR)
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="e.g. 120.00"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  required
-                />
+                <input type="number" min="0" step="0.01" placeholder="e.g. 120.00" value={price} onChange={(e) => setPrice(e.target.value)} required />
               </label>
 
               <label>
                 Category
-                <input
-                  type="text"
-                  placeholder="e.g. Electronics"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  required
-                />
+                <input type="text" placeholder="e.g. Electronics" value={category} onChange={(e) => setCategory(e.target.value)} required />
               </label>
 
               <label>
                 Description
-                <textarea
-                  rows="3"
-                  placeholder="Short description..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
+                <textarea rows="3" placeholder="Short description..." value={description} onChange={(e) => setDescription(e.target.value)} />
               </label>
 
               <label>
                 Image {editMode && imageUrl ? <small>(leave empty to keep current)</small> : null}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileSelect}
-                  disabled={uploading}
-                />
+                <input type="file" accept="image/*" onChange={handleFileSelect} disabled={uploading} />
               </label>
 
-              {/* Existing image (edit mode) */}
               {editMode && imageUrl && !previewUrl && (
-                <div className="image_preview">
-                  <img src={imageUrl} alt="Current" />
-                </div>
+                <div className="image_preview"><img src={imageUrl} alt="Current" /></div>
               )}
-
-              {/* Preview new selection */}
               {previewUrl && (
-                <div className="image_preview">
-                  <img src={previewUrl} alt="Preview" />
-                </div>
+                <div className="image_preview"><img src={previewUrl} alt="Preview" /></div>
               )}
 
               {uploading && <div className="upload_status">Uploading & saving…</div>}
               {uploadError && <div className="upload_error">{uploadError}</div>}
 
               <div className="modal_actions">
-                <button
-                  type="button"
-                  className="btn_secondary"
-                  onClick={handleCancel}
-                  disabled={uploading}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn_primary"
-                  disabled={uploading || !prodName || !price || !category}
-                  title={uploading ? 'Please wait' : ''}
-                >
+                <button type="button" className="btn_secondary" onClick={handleCancel} disabled={uploading}>Cancel</button>
+                <button type="submit" className="btn_primary" disabled={uploading || !prodName || !price || !category} title={uploading ? 'Please wait' : ''}>
                   {editMode ? 'Save changes' : 'Save'}
                 </button>
               </div>

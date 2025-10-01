@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGoogle, faMicrosoft, faApple } from "@fortawesome/free-brands-svg-icons";
 import { faSpinner } from "@fortawesome/free-solid-svg-icons";
-import './Login.css'
+import "./Login.css";
 
 import {
   doSignInWithEmailAndPassword,
   doCreateUserWithEmailAndPassword,
   doSigninWithGoogle,
-  // doSendEmailVerification, // use if you want email verification
+  upsertUserProfile, // ⬅️ add this
+  // doSendEmailVerification, // optional
 } from "../../../firebase/services/firebaseFunction";
 
 export default function Login() {
@@ -56,7 +57,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       await doSignInWithEmailAndPassword(email.trim(), password);
-      navigate("/profile"); // ✅ redirect
+      navigate("/profile");
     } catch (err) {
       setMsg(err.message || "Failed to sign in.");
     } finally {
@@ -70,9 +71,23 @@ export default function Login() {
     if (!validateSignup()) return;
     setSubmitting(true);
     try {
-      await doCreateUserWithEmailAndPassword(studentEmail.trim(), signupPassword);
-      // await doSendEmailVerification(); // optional if you want verification first
-      navigate("/profile"); // ✅ go straight to profile (or show message & keep them on page)
+      // 1) Create auth account
+      const cred = await doCreateUserWithEmailAndPassword(studentEmail.trim(), signupPassword);
+
+      // 2) Save contact + residence/location into Firestore profile
+      await upsertUserProfile({
+        uid: cred.user.uid,
+        studentNo,
+        studentEmail,
+        onCampus,
+        residence,               // location / residence
+        phone,
+        whatsapp: whatsapp || null,
+      });
+
+      // 3) (optional) await doSendEmailVerification();
+      // 4) Go to profile
+      navigate("/profile");
     } catch (err) {
       setMsg(err.message || "Failed to create account.");
     } finally {
@@ -86,7 +101,8 @@ export default function Login() {
     setMsg(null);
     try {
       await doSigninWithGoogle();
-      navigate("/profile"); // ✅ redirect
+      // For now, you said you'll collect remaining details on the profile page later
+      navigate("/profile");
     } catch (err) {
       setMsg(err.message || "Google sign-in failed.");
     } finally {
@@ -107,16 +123,12 @@ export default function Login() {
           {mode === "signin" ? (
             <>
               <span>Don’t have an account?</span>
-              <button type="button" className="btn link" onClick={() => setMode("signup")}>
-                Sign up
-              </button>
+              <button type="button" className="btn link" onClick={() => setMode("signup")}>Sign up</button>
             </>
           ) : (
             <>
               <span>Already have an account?</span>
-              <button type="button" className="btn link" onClick={() => setMode("signin")}>
-                Sign in
-              </button>
+              <button type="button" className="btn link" onClick={() => setMode("signin")}>Sign in</button>
             </>
           )}
         </div>
@@ -127,25 +139,11 @@ export default function Login() {
           <form className="login-form" onSubmit={handleSubmitSignIn} noValidate>
             <label className="field">
               <span>Email</span>
-              <input
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-              />
+              <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
             </label>
             <label className="field">
               <span>Password</span>
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-              />
+              <input type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
             </label>
             <button type="submit" className="btn primary" disabled={!!loading || submitting}>
               {submitting ? "Signing in…" : "Sign in"}
@@ -156,26 +154,12 @@ export default function Login() {
             <div className="grid-2">
               <label className="field">
                 <span>Student number</span>
-                <input
-                  type="text"
-                  placeholder="e.g. 28000001"
-                  value={studentNo}
-                  onChange={(e) => setStudentNo(e.target.value)}
-                  required
-                  aria-invalid={!!errors.studentNo}
-                />
+                <input type="text" placeholder="e.g. 28000001" value={studentNo} onChange={(e) => setStudentNo(e.target.value)} required aria-invalid={!!errors.studentNo} />
                 {errors.studentNo && <em className="error">{errors.studentNo}</em>}
               </label>
               <label className="field">
                 <span>Student email</span>
-                <input
-                  type="email"
-                  placeholder="e.g. 28000001@univen.ac.za"
-                  value={studentEmail}
-                  onChange={(e) => setStudentEmail(e.target.value)}
-                  required
-                  aria-invalid={!!errors.studentEmail}
-                />
+                <input type="email" placeholder="e.g. 28000001@univen.ac.za" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} required aria-invalid={!!errors.studentEmail} />
                 {errors.studentEmail && <em className="error">{errors.studentEmail}</em>}
               </label>
             </div>
@@ -191,41 +175,19 @@ export default function Login() {
 
             <label className="field">
               <span>{onCampus ? "Residence" : "Residence (optional if off-campus)"}</span>
-              <input
-                type="text"
-                placeholder={onCampus ? "e.g. Riverside Residence" : "e.g. Address / Area"}
-                value={residence}
-                onChange={(e) => setResidence(e.target.value)}
-                required={onCampus}
-                aria-invalid={!!errors.residence}
-              />
+              <input type="text" placeholder={onCampus ? "e.g. Riverside Residence" : "e.g. Address / Area"} value={residence} onChange={(e) => setResidence(e.target.value)} required={onCampus} aria-invalid={!!errors.residence} />
               {errors.residence && <em className="error">{errors.residence}</em>}
             </label>
 
             <div className="grid-2">
               <label className="field">
                 <span>Phone number</span>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  placeholder="+27 82 123 4567"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  aria-invalid={!!errors.phone}
-                />
+                <input type="tel" inputMode="tel" placeholder="+27 82 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} required aria-invalid={!!errors.phone} />
                 {errors.phone && <em className="error">{errors.phone}</em>}
               </label>
               <label className="field">
                 <span>WhatsApp number (optional)</span>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  placeholder="+27 82 987 6543"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  aria-invalid={!!errors.whatsapp}
-                />
+                <input type="tel" inputMode="tel" placeholder="+27 82 987 6543" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} aria-invalid={!!errors.whatsapp} />
                 {errors.whatsapp && <em className="error">{errors.whatsapp}</em>}
               </label>
             </div>
@@ -233,28 +195,12 @@ export default function Login() {
             <div className="grid-2">
               <label className="field">
                 <span>Password</span>
-                <input
-                  type="password"
-                  placeholder="At least 8 characters"
-                  value={signupPassword}
-                  onChange={(e) => setSignupPassword(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                  aria-invalid={!!errors.signupPassword}
-                />
+                <input type="password" placeholder="At least 8 characters" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} autoComplete="new-password" required aria-invalid={!!errors.signupPassword} />
                 {errors.signupPassword && <em className="error">{errors.signupPassword}</em>}
               </label>
               <label className="field">
                 <span>Retype password</span>
-                <input
-                  type="password"
-                  placeholder="Re-enter your password"
-                  value={signupConfirm}
-                  onChange={(e) => setSignupConfirm(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                  aria-invalid={!!errors.signupConfirm}
-                />
+                <input type="password" placeholder="Re-enter your password" value={signupConfirm} onChange={(e) => setSignupConfirm(e.target.value)} autoComplete="new-password" required aria-invalid={!!errors.signupConfirm} />
                 {errors.signupConfirm && <em className="error">{errors.signupConfirm}</em>}
               </label>
             </div>
@@ -268,22 +214,11 @@ export default function Login() {
         <div className="divider"><span>or</span></div>
 
         <div className="btn-stack">
-          <button
-            type="button"
-            className="btn social google"
-            onClick={handleGoogle}
-            disabled={!!loading || submitting}
-          >
+          <button type="button" className="btn social google" onClick={handleGoogle} disabled={!!loading || submitting}>
             <span className="btn-icon">
-              {loading === "google" ? (
-                <FontAwesomeIcon icon={faSpinner} spin />
-              ) : (
-                <FontAwesomeIcon icon={faGoogle} />
-              )}
+              {loading === "google" ? <FontAwesomeIcon icon={faSpinner} spin /> : <FontAwesomeIcon icon={faGoogle} />}
             </span>
-            <span className="btn-label">
-              {mode === "signin" ? "Continue with Google" : "Sign up with Google"}
-            </span>
+            <span className="btn-label">{mode === "signin" ? "Continue with Google" : "Sign up with Google"}</span>
           </button>
 
           <button type="button" className="btn social microsoft" disabled>
