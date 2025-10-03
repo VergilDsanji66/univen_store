@@ -165,7 +165,8 @@
   padding: 1rem;
 }
 
-.modal_body label {
+.modal_body label,
+.label_f {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -175,7 +176,8 @@
 .modal_body input[type="text"],
 .modal_body input[type="number"],
 .modal_body input[type="file"],
-.modal_body textarea {
+.modal_body textarea,
+.label_f {
   border: 1px solid var(--hover);
   border-radius: 8px;
   padding: 0.6rem 0.7rem;
@@ -265,4 +267,35 @@
   background: #fff5f5;
   color: #b91c1c;
   cursor: pointer;
+}
+
+/* Details block under the name */
+.profile_details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.detail_row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.detail_row span {
+  font-weight: 600;
+}
+
+/* Optional: style for the 'Profile incomplete' badge */
+.lock_badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: #fff7ed;
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 700;
 }

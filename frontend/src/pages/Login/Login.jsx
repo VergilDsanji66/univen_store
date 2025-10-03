@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGoogle, faMicrosoft, faApple } from "@fortawesome/free-brands-svg-icons";
+import { faGoogle } from "@fortawesome/free-brands-svg-icons";
 import { faSpinner } from "@fortawesome/free-solid-svg-icons";
 import "./Login.css";
 
@@ -219,16 +219,6 @@ export default function Login() {
               {loading === "google" ? <FontAwesomeIcon icon={faSpinner} spin /> : <FontAwesomeIcon icon={faGoogle} />}
             </span>
             <span className="btn-label">{mode === "signin" ? "Continue with Google" : "Sign up with Google"}</span>
-          </button>
-
-          <button type="button" className="btn social microsoft" disabled>
-            <span className="btn-icon"><FontAwesomeIcon icon={faMicrosoft} /></span>
-            <span className="btn-label">{mode === "signin" ? "Continue with Microsoft" : "Sign up with Microsoft"}</span>
-          </button>
-
-          <button type="button" className="btn social apple" disabled>
-            <span className="btn-icon"><FontAwesomeIcon icon={faApple} /></span>
-            <span className="btn-label">{mode === "signin" ? "Continue with Apple" : "Sign up with Apple"}</span>
           </button>
         </div>
 

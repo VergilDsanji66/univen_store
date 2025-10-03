@@ -3,9 +3,6 @@ import { addDoc, collection, serverTimestamp, onSnapshot, query, where, orderBy,
 
 import { auth, db } from "../firebase";
 
-/* =========================
-   AUTH WRAPPERS (email/pw)
-   ========================= */
 export const doCreateUserWithEmailAndPassword = (email, password) => createUserWithEmailAndPassword(auth, email, password);
 export const doSignInWithEmailAndPassword = (email, password) => signInWithEmailAndPassword(auth, email, password);
 export const doSigninWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider()); // you said no need now, leaving for later
@@ -14,13 +11,6 @@ export const doPasswordReset = (email) => sendPasswordResetEmail(auth, email);
 export const doPasswordChange = (password) => updatePassword(auth.currentUser, password);
 export const doSendEmailVerification = () => sendEmailVerification(auth.currentUser, { url: `${window.location.origin}/profile` });
 
-/* ======================================
-   USER PROFILE: save contact / location
-   ====================================== */
-/**
- * Upsert a user profile with contact + location fields.
- * Fields: studentNo, email, onCampus, residence, phone, whatsapp
- */
 export const upsertUserProfile = async ({ uid, studentNo, studentEmail, onCampus, residence, phone, whatsapp }) => {
   if (!uid) throw new Error("Missing uid for profile");
   const ref = doc(db, "users", uid);
@@ -39,13 +29,6 @@ export const upsertUserProfile = async ({ uid, studentNo, studentEmail, onCampus
   await setDoc(ref, payload, { merge: true });
 };
 
-/* ============================
-   PRODUCTS: ADD / SUBSCRIBE / UPDATE / DELETE
-   ============================ */
-/**
- * Add a product for the current logged-in user.
- * Fields: name, price (number), description, imageUrl, category
- */
 // Get user profile document
 export const getUserProfile = async (uid) => {
   if (!uid) return null;
@@ -71,11 +54,6 @@ export const addProductForUser = async ({ name, price, description, imageUrl, ca
   return docRef.id;
 };
 
-/**
- * Subscribe to current user's products with ordering by createdAt desc.
- * Has a fallback if the required composite index is missing/building.
- * onNext(items), onErr(err)
- */
 export const subscribeToMyProducts = (onNext, onErr) => {
   const user = auth.currentUser;
   if (!user) throw new Error("User not logged in");
@@ -117,10 +95,6 @@ export const subscribeToMyProducts = (onNext, onErr) => {
   return () => unsub && unsub();
 };
 
-/**
- * Update a product (only if it belongs to current user).
- * Pass a partial 'fields' object with the keys you want to change.
- */
 export const updateMyProduct = async (productId, fields) => {
   const user = auth.currentUser;
   if (!user) throw new Error("User not logged in");
@@ -133,9 +107,6 @@ export const updateMyProduct = async (productId, fields) => {
   await updateDoc(ref, { ...fields, updatedAt: serverTimestamp() });
 };
 
-/**
- * Delete a product (only if it belongs to current user).
- */
 export const deleteMyProduct = async (productId) => {
   const user = auth.currentUser;
   if (!user) throw new Error("User not logged in");
@@ -148,13 +119,6 @@ export const deleteMyProduct = async (productId) => {
   await deleteDoc(ref);
 };
 
-/* ============================
-   PRODUCTS: FETCH ALL (once)
-   ============================ */
-/**
- * Fetch all products once.
- * You can ignore userId in your UI; we return the common fields you display.
- */
 // Fetch all products and join in seller contact/location from users/{uid}
 export const getAllProducts = async () => {
   const snap = await getDocs(collection(db, "products"));
@@ -193,7 +157,6 @@ export const getAllProducts = async () => {
 export const addFavoriteForUser = async (product) => {
   const user = auth.currentUser;
   if (!user) throw new Error("User not logged in");
-  // Deduplicate by user + product
   const favId = `${user.uid}_${product.id}`;
   await setDoc(doc(db, "favorites", favId), {
     userId: user.uid,
@@ -248,7 +211,7 @@ export const createOrderForUser = async (product) => {
 export const addCartItemForUser = async (product) => {
   const user = auth.currentUser;
   if (!user) throw new Error("User not logged in");
-  const cartId = `${user.uid}_${product.id}`; // dedupe per user+product
+  const cartId = `${user.uid}_${product.id}`;
   await setDoc(doc(db, "cart", cartId), {
     userId: user.uid,
     productId: product.id,
@@ -320,4 +283,34 @@ export const updateCartItemQuantity = async (productId, quantity) => {
     return;
   }
   await setDoc(ref, { quantity: Number(quantity) }, { merge: true });
+};
+
+
+// Live subscribe to the current user's favorites
+export const subscribeFavoritesForUser = (onNext, onErr) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("User not logged in");
+
+  const q = query(collection(db, "favorites"), where("userId", "==", user.uid));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => {
+        const x = d.data();
+        return {
+          id: d.id,
+          productId: x.productId,
+          name: x.name || "",
+          price: Number(x.price || 0),
+          category: x.category || "",
+          imageUrl: x.imageUrl || "",
+          description: x.description || "",
+          residence: x.residence || "",
+          createdAt: x.createdAt || null,
+        };
+      });
+      onNext(items);
+    },
+    (err) => onErr?.(err)
+  );
 };

@@ -193,7 +193,26 @@ const Home = () => {
               <div key={p.id} className="home_card">
                 <div className="home_img">
                   {p.imageUrl ? (
-                    <img src={p.imageUrl} alt={p.name || "Product"} />
+                    <div className="img_hom">
+                      <div className="home_actions">
+                        <button
+                          className={`home_icon_btn ${isFav ? "fav" : "notfav"}`}
+                          title={isFav ? "Remove from favorites" : "Add to favorites"}
+                          onClick={() => toggleFavorite(p)}
+                        >
+                          <FontAwesomeIcon icon={faHeart} />
+                        </button>
+
+                        <button
+                          className={`home_icon_btn ${inCart ? "in-cart" : "not-in-cart"}`}
+                          title={inCart ? "Remove from cart" : "Add to cart"}
+                          onClick={() => toggleCart(p)}
+                        >
+                          <FontAwesomeIcon icon={faCartShopping} />
+                        </button>
+                      </div>
+                      <img src={p.imageUrl} alt={p.name || "Product"} /> 
+                    </div>
                   ) : (
                     <div className="home_noimg">No image</div>
                   )}
@@ -204,28 +223,13 @@ const Home = () => {
                     <h4 className="home_name">{p.name}</h4>
                     <span className="home_price">R {Number(p.price || 0).toFixed(2)}</span>
                   </div>
-                  {p.category && <div className="home_cat">{p.category}</div>}
-                  {p.description && <p className="home_desc">{p.description}</p>}
-                  {p.residence && <div className="home_res">📍 {p.residence}</div>}
+                  <div className="home_info">
+                    {p.category && <p className="home_cat">Caregory: {p.category}</p>}
+                    {p.description && <p className="home_desc">Name: {p.description}</p>}
+                    {p.residence && <p className="home_res">Res: {p.residence}</p>}
+                  </div>
                 </div>
 
-                <div className="home_actions">
-                  <button
-                    className={`home_icon_btn ${isFav ? "fav" : "notfav"}`}
-                    title={isFav ? "Remove from favorites" : "Add to favorites"}
-                    onClick={() => toggleFavorite(p)}
-                  >
-                    <FontAwesomeIcon icon={faHeart} />
-                  </button>
-
-                  <button
-                    className={`home_icon_btn ${inCart ? "in-cart" : "not-in-cart"}`}
-                    title={inCart ? "Remove from cart" : "Add to cart"}
-                    onClick={() => toggleCart(p)}
-                  >
-                    <FontAwesomeIcon icon={faCartShopping} />
-                  </button>
-                </div>
               </div>
             );
           })}

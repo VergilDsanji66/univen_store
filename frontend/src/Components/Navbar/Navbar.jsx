@@ -71,20 +71,20 @@ const Navbar = () => {
 
           {menuOpen && (
             <div className="nav-plain-dropdown" role="menu" aria-label="Account menu">
-              <button
+              <li
                 className="nav-plain-item"
                 role="menuitem"
                 onClick={() => { setMenuOpen(false); navigate("/profile"); }}
               >
                 Profile
-              </button>
-              <button
+              </li>
+              <li
                 className="nav-plain-item"
                 role="menuitem"
                 onClick={handleLogout}
               >
                 Logout
-              </button>
+              </li>
             </div>
           )}
         </div>

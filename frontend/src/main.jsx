@@ -12,6 +12,7 @@ import Login from "./pages/Login/Login.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import Cart from "./pages/Cart/Cart.jsx";
 import Payment from "./pages/Payment/Payment.jsx";
+import Favorites from "./pages/Favorites/Favorites.jsx";
 
 const router = createBrowserRouter([
   { path: "/", element: <App /> },
@@ -19,6 +20,7 @@ const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
   { path: "/cart", element: <Cart/>},
   { path: "/payment", element: <Payment/>},
+  { path: "/favorites", element: <Favorites/>},
   {
     path: "/profile",
     element: (

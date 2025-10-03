@@ -2,9 +2,10 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: aliceblue;
+    background-color: var(--secondary);
     margin-bottom: 1rem;
     padding: 0 0.5rem;
+    color: var(--text-secondary);
 }
 
 .navbar img{
@@ -32,13 +33,13 @@
     font-size: 1rem;
     cursor: pointer;
     border: none;
-    background-color: var(--primary);
     color: var(--text-secondary);
     border-radius: 0.5rem;
+    background-color: var(--secondary);
 }
 
 .navbar button:hover{
-    background-color: var(--secondary);
+    background-color: var(--primary);
 }
 
 .nav-user { position: relative; }
@@ -58,18 +59,21 @@
   top: calc(100% + 6px);
   display: grid;
   gap: 2px;
-  background: #fff;           /* keep readable on light headers */
-  border: 1px solid #ccc;     /* minimal, default-y look */
+  background: var(--text-secondary);           /* keep readable on light headers */
+  border: 1px solid var(--text);     /* minimal, default-y look */
   border-radius: 4px;
   z-index: 20;
 }
 
 .nav-plain-item {
-  background: transparent;
-  border: none;
+  background: var(--text-secondary);
+  border-bottom: 1px solid var(--text);
   text-align: left;
   padding: 6px 10px;
   cursor: pointer;
   font: inherit;
+  color: var(--text);
 }
-.nav-plain-item:hover { background: #f1f1f1; }
+.nav-plain-item:hover { 
+    background: var(--hover); 
+}

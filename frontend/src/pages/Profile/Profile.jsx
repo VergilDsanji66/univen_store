@@ -11,7 +11,7 @@ import {
   updateMyProduct,
   deleteMyProduct,
   upsertUserProfile,
-  getUserProfile, // <-- add this helper (see snippet below if you don't have it)
+  getUserProfile,
 } from '../../../firebase/services/firebaseFunction';
 import Navbar from '../../Components/Navbar/Navbar';
 
@@ -50,7 +50,7 @@ const Profile = () => {
   const [uploadError, setUploadError] = useState('');
   const [imageUrl, setImageUrl] = useState('');
 
-  // ----- PROFILE (new unified modal) -----
+  // ----- PROFILE (unified modal) -----
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
@@ -323,7 +323,8 @@ const Profile = () => {
   return (
     <div className='profile'>
       <Navbar/>
-      {/* Profile Section */}
+
+      {/* Profile Header */}
       <div className="prof">
         <FontAwesomeIcon className='user_icon' icon={faUser} />
 
@@ -331,7 +332,32 @@ const Profile = () => {
           <p className="display-name">{displayName}</p>
         </div>
 
-        {/* (Removed old Add Name button per your request) */}
+        {/* NEW: Details under the name */}
+        <div className="profile_details">
+          <div className="detail_row">
+            <span>Student No:</span>
+            {profileForm.studentNo || '—'}
+          </div>
+          <div className="detail_row">
+            <span>Email:</span>
+            {profileForm.studentEmail || user?.email || '—'}
+          </div>
+          <div className="detail_row">
+            <span>Residence:</span>
+            
+              {profileForm.onCampus ? 'On-campus' : 'Off-campus'}
+              {profileForm.residence ? ` • ${profileForm.residence}` : ''}
+            
+          </div>
+          <div className="detail_row">
+            <span>Phone:</span>
+            {profileForm.phone || '—'}
+          </div>
+          <div className="detail_row">
+            <span>WhatsApp:</span>
+            {profileForm.whatsapp || '—'}
+          </div>
+        </div>
       </div>
 
       {/* Toggle Sections */}
@@ -409,7 +435,7 @@ const Profile = () => {
         )}
       </div>
 
-      {/* ===== PROFILE EDIT MODAL (styled like product modal) ===== */}
+      {/* ===== PROFILE EDIT MODAL ===== */}
       {isProfileOpen && (
         <div className="modal_overlay" onClick={closeProfileModal}>
           <div
@@ -451,6 +477,7 @@ const Profile = () => {
                   Student email
                   <input
                     type="email"
+                    className='label_f'
                     placeholder="e.g. 28000001@univen.ac.za"
                     value={profileForm.studentEmail}
                     onChange={(e) => setProfileForm(f => ({ ...f, studentEmail: e.target.value }))}
@@ -488,6 +515,7 @@ const Profile = () => {
                   Phone number
                   <input
                     type="tel"
+                    className='label_f'
                     inputMode="tel"
                     placeholder="+27 82 123 4567"
                     value={profileForm.phone}
@@ -499,6 +527,7 @@ const Profile = () => {
                   WhatsApp number (optional)
                   <input
                     type="tel"
+                    className='label_f'
                     inputMode="tel"
                     placeholder="+27 82 987 6543"
                     value={profileForm.whatsapp}

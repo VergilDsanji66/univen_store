@@ -8,13 +8,16 @@ import {
   removeCartItemForUser,
 } from "../../../firebase/services/firebaseFunction";
 import { useNavigate } from "react-router-dom";
+import PaystackPop from "@paystack/inline-js";
 
 const Cart = () => {
   const navigate = useNavigate();
-  const { userLoggedIn } = useAuth();
+  const { userLoggedIn, currentUser } = useAuth();
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const publicKey = "pk_test_fac09cd91d0c1c9a991be7b84c70af66ad7128f8";
 
   // Subscribe to cart (live)
   useEffect(() => {
@@ -26,6 +29,7 @@ const Cart = () => {
     setLoading(true);
     const unsub = subscribeCartForUser(
       (rows) => {
+        console.log("CART ITEMS:", rows);
         setItems(rows);
         setLoading(false);
       },
@@ -58,6 +62,40 @@ const Cart = () => {
   };
   const removeItem = async (it) => {
     await removeCartItemForUser(it.productId);
+  };
+
+  // Paystack handler
+  const payNow = () => {
+    if (!publicKey) {
+      alert("Missing VITE_PAYSTACK_PUBLIC_KEY in your .env");
+      return;
+    }
+    if (total <= 0) return;
+
+    const email = currentUser?.email || "test@example.com";
+    const paystack = new PaystackPop();
+
+    paystack.newTransaction({
+      key: publicKey,
+      email,
+      amount: Math.round(Number(total) * 100), // ZAR cents
+      currency: "ZAR",
+      reference: `ps_${Date.now()}`,
+      metadata: {
+        cart_count: items.length,
+        items: items.map((i) => ({
+          id: i.productId,
+          name: i.name,
+          qty: i.quantity,
+          price: i.price,
+        })),
+      },
+      onSuccess: (trx) => {
+        console.log("Paystack success:", trx); // verify on your server!
+        navigate("/payment", { state: { ref: trx?.reference } });
+      },
+      onCancel: () => console.log("Payment closed"),
+    });
   };
 
   if (!userLoggedIn) {
@@ -109,9 +147,7 @@ const Cart = () => {
                 <div className="cart_info">
                   <h4 className="cart_name">{it.name}</h4>
                   {it.category && <div className="cart_cat">{it.category}</div>}
-                  {it.residence && (
-                    <div className="cart_res">📍 {it.residence}</div>
-                  )}
+                  {it.residence && <div className="cart_res">📍 {it.residence}</div>}
                   <div className="cart_price">R {Number(it.price).toFixed(2)}</div>
                 </div>
 
@@ -144,9 +180,10 @@ const Cart = () => {
               <span>Total:</span>
               <strong>R {total.toFixed(2)}</strong>
             </div>
+
             <button
               className="cart_pay_btn"
-              onClick={() => navigate("/payment")}
+              onClick={payNow}
               disabled={total <= 0}
               title={total <= 0 ? "Your cart is empty" : "Proceed to payment"}
             >
